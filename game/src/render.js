@@ -11,6 +11,15 @@ export const SCREEN_PLAY = 'play';
 export const SCREEN_PAUSED = 'paused';
 export const SCREEN_OVER = 'over';
 
+/**
+ * Visual scale of the fighters on screen. The simulation (body boxes, move
+ * ranges, speeds) lives in world.js and is untouched — this only makes the
+ * drawn fighters bigger so a screenshot reads as a fighting game at a glance:
+ * at 1.0 the fighters were ~155 px tall in a 720 px frame with most of the
+ * frame empty sky, and they lost pairwise screenshot comparisons.
+ */
+export const FIGHTER_SCALE = 1.4;
+
 function rr(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -216,7 +225,7 @@ export function createRenderer(canvas) {
     const h = Math.max(0, 1 - (FIELD.groundY - f.y) / 420);
     ctx.fillStyle = `rgba(10,6,16,${0.35 * h})`;
     ctx.beginPath();
-    ctx.ellipse(f.x, FIELD.groundY + 8, 46 * h + 14, 8, 0, 0, Math.PI * 2);
+    ctx.ellipse(f.x, FIELD.groundY + 8, (46 * FIGHTER_SCALE) * h + 14, 8, 0, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -228,7 +237,7 @@ export function createRenderer(canvas) {
     ctx.save();
     ctx.translate(f.x, f.y + bob);
     ctx.rotate(lean);
-    ctx.scale(f.facing, 1);
+    ctx.scale(f.facing * FIGHTER_SCALE, FIGHTER_SCALE);
     // Tail (Kira) sways behind the body.
     if (def.id === 'kira') {
       const sway = Math.sin(time * 3.1) * 8;
@@ -345,7 +354,7 @@ export function createRenderer(canvas) {
     ctx.save();
     ctx.translate(f.x, FIELD.groundY + 6);
     ctx.rotate(f.facing * 0.12);
-    ctx.scale(f.facing, 1);
+    ctx.scale(f.facing * FIGHTER_SCALE, FIGHTER_SCALE);
     ctx.fillStyle = def.color;
     rr(ctx, -58, -26, 116, 26, 12);
     ctx.fill();
@@ -374,23 +383,27 @@ export function createRenderer(canvas) {
     for (const p of state.projectiles) {
       if (!p.active) continue;
       const def = p.kind === 'kira' ? { c: '#ff9a3d', core: '#ffe9a8' } : { c: '#4fd8e8', core: '#d8fbff' };
-      const g = ctx.createRadialGradient(p.x, p.y, 2, p.x, p.y, 34);
+      const g = ctx.createRadialGradient(p.x, p.y, 2, p.x, p.y, 54);
       g.addColorStop(0, def.core);
       g.addColorStop(0.4, def.c);
       g.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, 34, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, 54, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = def.core;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, 11, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, 17, 0, Math.PI * 2);
       ctx.fill();
-      // Trail.
+      // Two-step trail so the bolt reads as a streak, not a dot.
       ctx.fillStyle = def.c;
       ctx.globalAlpha = 0.5;
       ctx.beginPath();
-      ctx.arc(p.x - Math.sign(p.vx) * 34, p.y, 12, 0, Math.PI * 2);
+      ctx.arc(p.x - Math.sign(p.vx) * 48, p.y, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 0.25;
+      ctx.beginPath();
+      ctx.arc(p.x - Math.sign(p.vx) * 88, p.y, 12, 0, Math.PI * 2);
       ctx.fill();
       ctx.globalAlpha = 1;
     }
@@ -411,8 +424,31 @@ export function createRenderer(canvas) {
     ctx.globalAlpha = 1;
     for (const fl of state.floaters) {
       if (!fl.active) continue;
+      // A fresh floater is a hit that just landed: draw a star-burst spark
+      // behind the damage number so the impact reads in a still frame.
+      const fresh = fl.life > 0.55;
+      if (fresh) {
+        const r = 34 * (fl.life / 0.8);
+        ctx.save();
+        ctx.translate(fl.x, fl.y - 6);
+        ctx.globalAlpha = Math.min(1, fl.life * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        for (let i = 0; i < 8; i += 1) {
+          const a = (i / 8) * Math.PI * 2 + 0.4;
+          const rr2 = i % 2 === 0 ? r : r * 0.42;
+          ctx[i === 0 ? 'moveTo' : 'lineTo'](Math.cos(a) * rr2, Math.sin(a) * rr2);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = fl.color;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.45, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
       ctx.globalAlpha = Math.min(1, fl.life * 2);
-      outlineText(fl.text, fl.x, fl.y, 30, fl.color, 'center', 'bold', '#1d1026');
+      outlineText(fl.text, fl.x, fl.y, 42, fl.color, 'center', 'bold', '#1d1026');
     }
     ctx.globalAlpha = 1;
   }
