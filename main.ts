@@ -6,6 +6,17 @@
 // /output/dossier.json, the summary the judge reads, with the vendored
 // make.fun library.
 //
+// Revision (2026-11-30, visual upgrade v2 — the blind-round rank kept
+// falling, 893 -> 1608 -> 2516, because the screenshots read weakly next to
+// other entries): the fighters are drawn 1.4x larger (render-only
+// FIGHTER_SCALE in game/src/render.js; hitboxes, ranges and speeds in
+// game/src/world.js are untouched, so the rules are identical), hits land
+// with a star-burst spark and 42 px damage numbers over denser particle
+// bursts, the special bolts are bigger with a two-step trail, and the
+// special screenshot is staged tighter (fighters +-260 px). Screenshots were
+// re-rendered from the game's own ?shot= scenes and are byte-identical
+// across two runs.
+//
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts

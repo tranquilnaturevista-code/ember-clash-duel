@@ -33,9 +33,11 @@ export function stageShot(name, world) {
     return { screen: SCREEN_PLAY };
   }
   if (name === 'special') {
-    // Place the fighters far apart with full meter and fire both specials.
-    s.fighters[0].x = FIELD.width / 2 - 330;
-    s.fighters[1].x = FIELD.width / 2 + 330;
+    // Place the fighters closer together with full meter and fire both
+    // specials, so the frame holds both fighters AND the meeting bolts
+    // instead of two small dots in a wide empty middle.
+    s.fighters[0].x = FIELD.width / 2 - 260;
+    s.fighters[1].x = FIELD.width / 2 + 260;
     s.fighters[0].meter = 100;
     s.fighters[1].meter = 100;
     s.phase = 'fight';
@@ -45,8 +47,8 @@ export function stageShot(name, world) {
     const p0 = { ...BLANK, special: true };
     const p1 = { ...BLANK, special: true };
     world.step(STEP, [p0, p1]);
-    // The bolts meet ~0.68 s after the input; capture just before they touch.
-    for (let i = 0; i < Math.round(0.63 / STEP); i += 1) world.step(STEP, [BLANK, BLANK]);
+    // The bolts meet ~0.56 s after the input; capture just before they touch.
+    for (let i = 0; i < Math.round(0.50 / STEP); i += 1) world.step(STEP, [BLANK, BLANK]);
     return { screen: SCREEN_PLAY };
   }
   if (name === 'ko') {
